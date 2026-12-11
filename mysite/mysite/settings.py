@@ -54,6 +54,9 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "mysite.urls"
 
+LOGIN_REDIRECT_URL = "/polls/"
+LOGOUT_REDIRECT_URL = "/polls/"
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
