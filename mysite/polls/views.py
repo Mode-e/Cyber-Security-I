@@ -1,3 +1,5 @@
+import logging
+
 from django import forms
 from django.contrib.auth import get_user_model, login, password_validation
 from django.contrib.auth.decorators import login_required
@@ -11,6 +13,8 @@ from django.utils import timezone
 from django.views import generic
 
 from .models import Choice, Question
+
+security_logger = logging.getLogger("security")
 
 
 class QuestionCreateForm(forms.Form):
@@ -131,6 +135,12 @@ def delete_question(request, question_id):
     #     return HttpResponseForbidden()
 
     question.delete()
+    # FLAW 5: Security Logging and Monitoring Failures
+    # security_logger.warning(
+    #    "Question deleted: username=%s question_id=%s",
+    #    request.user.get_username(),
+    #    question.pk,
+    # )
     return redirect("polls:index")
 
 

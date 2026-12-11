@@ -125,6 +125,31 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "security": {
+            "format": "%(asctime)s %(levelname)s %(message)s",
+        },
+    },
+    "handlers": {
+        "security_file": {
+            "class": "logging.FileHandler",
+            "filename": BASE_DIR / "security.log",
+            "formatter": "security",
+            "level": "WARNING",
+        },
+    },
+    "loggers": {
+        "security": {
+            "handlers": ["security_file"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
