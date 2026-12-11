@@ -1,5 +1,6 @@
 import datetime
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -128,3 +129,64 @@ class QuestionDetailViewTests(TestCase):
         url = reverse("polls:detail", args=(past_question.id,))
         response = self.client.get(url)
         self.assertContains(response, past_question.question_text)
+
+
+class QuestionManagementTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="owner",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
+
+    def test_create_question_with_two_choices_and_owner(self):
+        response = self.client.post(
+            reverse("polls:create"),
+            {
+                "question_text": "Favorite color?",
+                "choice1": "Blue",
+                "choice2": "Green",
+            },
+        )
+
+        self.assertRedirects(response, reverse("polls:index"))
+        question = Question.objects.get()
+        self.assertEqual(question.owner, self.user)
+        self.assertLessEqual(question.pub_date, timezone.now())
+        self.assertQuerySetEqual(
+            question.choice_set.order_by("choice_text"),
+            ["Blue", "Green"],
+            transform=lambda choice: choice.choice_text,
+        )
+
+    def test_question_can_only_be_deleted_by_its_owner(self):
+        other_user = get_user_model().objects.create_user(
+            username="other",
+            password="test-password",
+        )
+        question = Question.objects.create(
+            question_text="Private question",
+            pub_date=timezone.now(),
+            owner=other_user,
+        )
+
+        response = self.client.post(
+            reverse("polls:delete", args=(question.pk,))
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Question.objects.filter(pk=question.pk).exists())
+
+    def test_owner_can_delete_question(self):
+        question = Question.objects.create(
+            question_text="My question",
+            pub_date=timezone.now(),
+            owner=self.user,
+        )
+
+        response = self.client.post(
+            reverse("polls:delete", args=(question.pk,))
+        )
+
+        self.assertRedirects(response, reverse("polls:index"))
+        self.assertFalse(Question.objects.filter(pk=question.pk).exists())

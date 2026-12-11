@@ -4,6 +4,7 @@
 
 {% if user.is_authenticated %}
     <p>Logged in as {{ user.username }}.</p>
+    <p><a href="{% url 'polls:create' %}">Create a question</a></p>
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
         <button type="submit">Log out</button>
@@ -15,7 +16,16 @@
 {% if latest_question_list %}
     <ul>
     {% for question in latest_question_list %}
-        <li><a href="{% url 'polls:detail' question.id %}">{{ question.question_text }}</a></li>
+    <li>
+        <a href="{% url 'polls:detail' question.id %}">{{ question.question_text }}</a>
+        (by {{ question.owner.username }})
+        {% if user.is_authenticated and question.owner_id == user.id %}
+            <form method="post" action="{% url 'polls:delete' question.id %}">
+                {% csrf_token %}
+                <button type="submit">Delete</button>
+            </form>
+        {% endif %}
+    </li>
     {% endfor %}
     </ul>
 {% else %}
