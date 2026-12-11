@@ -106,6 +106,22 @@ class QuestionIndexViewTests(TestCase):
             [question2, question1],
         )
 
+    def test_search_filters_published_questions_and_preserves_query(self):
+        matching_question = create_question("Favorite COLOR?", days=-1)
+        create_question("Favorite food?", days=-2)
+        create_question("Favorite color in the future?", days=1)
+
+        response = self.client.get(
+            reverse("polls:index"),
+            {"q": "color"},
+        )
+
+        self.assertQuerySetEqual(
+            response.context["latest_question_list"],
+            [matching_question],
+        )
+        self.assertContains(response, 'value="color"')
+
 
 class QuestionDetailViewTests(TestCase):
     def test_future_question(self):

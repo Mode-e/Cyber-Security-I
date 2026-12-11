@@ -45,7 +45,7 @@ class RegistrationForm(forms.Form):
         return password
 
 
-# Create your views here.
+# FLAW 3: Injection (SQL Injection) - User input is interpolated directly into raw SQL
 class IndexView(generic.ListView):
     template_name = "polls/index.html"
     context_object_name = "latest_question_list"
@@ -55,9 +55,27 @@ class IndexView(generic.ListView):
         Return the last five published questions (not including those set to be
         published in the future).
         """
-        return Question.objects.filter(pub_date__lte=timezone.now()).order_by(
-            "-pub_date"
-        )[:5]
+        query = self.request.GET.get("q", "")
+        queryset = Question.objects.filter(pub_date__lte=timezone.now())
+        if query:
+            queryset = queryset.filter(question_text__icontains=query)
+        return queryset.order_by("-pub_date")[:5]
+        # if query:
+        #    sql = (
+        #        "SELECT * FROM polls_question "
+        #        f"WHERE pub_date <= '{timezone.now().isoformat()}' "
+        #        f"AND question_text LIKE '%{query}%' "
+        #        "ORDER BY pub_date DESC LIMIT 5"
+        #    )
+        #    return list(Question.objects.raw(sql))
+        # return Question.objects.filter(pub_date__lte=timezone.now()).order_by(
+        #    "-pub_date"
+        # )[:5]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["query"] = self.request.GET.get("q", "")
+        return context
 
 
 # FLAW 2: Cryptographic Failures - Storing password in plaintext instead of hashing it
