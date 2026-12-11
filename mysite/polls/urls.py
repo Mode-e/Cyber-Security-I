@@ -5,6 +5,7 @@ from . import views
 app_name = "polls"
 urlpatterns = [
     path("", views.IndexView.as_view(), name="index"),
+    path("register/", views.register, name="register"),
     path("create/", views.create_question, name="create"),
     path(
         "<int:question_id>/delete/",

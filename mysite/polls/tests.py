@@ -190,3 +190,31 @@ class QuestionManagementTests(TestCase):
 
         self.assertRedirects(response, reverse("polls:index"))
         self.assertFalse(Question.objects.filter(pk=question.pk).exists())
+
+
+class RegistrationTests(TestCase):
+    def test_root_redirects_to_login(self):
+        response = self.client.get("/")
+
+        self.assertRedirects(
+            response,
+            "/accounts/login/",
+            fetch_redirect_response=False,
+        )
+
+    def test_registration_creates_user_and_logs_them_in(self):
+        response = self.client.post(
+            reverse("polls:register"),
+            {
+                "username": "new-user",
+                "password": "Mango-Tree!9876",
+            },
+        )
+
+        self.assertRedirects(response, reverse("polls:index"))
+        user = get_user_model().objects.get(username="new-user")
+        self.assertTrue(user.check_password("Mango-Tree!9876"))
+        self.assertEqual(
+            self.client.session["_auth_user_id"],
+            str(user.pk),
+        )

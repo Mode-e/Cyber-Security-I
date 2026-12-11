@@ -1,5 +1,8 @@
 from django import forms
+from django.contrib.auth import get_user_model, login, password_validation
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,6 +19,32 @@ class QuestionCreateForm(forms.Form):
     choice2 = forms.CharField(max_length=200, label="Second choice")
 
 
+class RegistrationForm(forms.Form):
+    username = forms.CharField(
+        max_length=150,
+        validators=[UnicodeUsernameValidator()],
+    )
+    password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if get_user_model().objects.filter(username=username).exists():
+            raise forms.ValidationError("That username is already taken.")
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        username = self.cleaned_data.get("username")
+        if username is None:
+            return password
+        user = get_user_model()(username=username)
+        try:
+            password_validation.validate_password(password, user=user)
+        except ValidationError as error:
+            raise forms.ValidationError(error.messages) from error
+        return password
+
+
 # Create your views here.
 class IndexView(generic.ListView):
     template_name = "polls/index.html"
@@ -29,6 +58,23 @@ class IndexView(generic.ListView):
         return Question.objects.filter(pub_date__lte=timezone.now()).order_by(
             "-pub_date"
         )[:5]
+
+
+# FLAW 2: Cryptographic Failures - Storing password in plaintext instead of hashing it
+def register(request):
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            user = get_user_model()(username=form.cleaned_data["username"])
+            # user.set_password(form.cleaned_data["password"])
+            user.password = form.cleaned_data["password"]
+            user.save()
+            login(request, user)
+            return redirect("polls:index")
+    else:
+        form = RegistrationForm()
+
+    return render(request, "polls/register.html", {"form": form})
 
 
 @login_required

@@ -11,6 +11,7 @@
     </form>
 {% else %}
     <p><a href="{% url 'login' %}">Log in</a></p>
+    <p><a href="{% url 'polls:register' %}">Register</a></p>
 {% endif %}
 
 {% if latest_question_list %}
