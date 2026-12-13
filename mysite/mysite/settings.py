@@ -92,19 +92,35 @@ DATABASES = {
 
 # FLAW 4: Identification and Authentication Failures
 AUTH_PASSWORD_VALIDATORS = []
+
+# FIX for FLAW 4:
 # AUTH_PASSWORD_VALIDATORS = [
-#    {
-#        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-#    },
-#    {
-#        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-#    },
-#    {
-#        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-#    },
-#    {
-#        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-#    },
+#     {
+#         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+#     },
+#     {
+#         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+#     },
+#     {
+#         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+#     },
+#     {
+#         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+#     },
+# ]
+
+# FLAW 2: Cryptographic Failures
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.UnsaltedMD5PasswordHasher",
+]
+
+# FIX for FLAW 2:
+# PASSWORD_HASHERS = [
+#     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+#     "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+#     "django.contrib.auth.hashers.Argon2PasswordHasher",
+#     "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
+#     "django.contrib.auth.hashers.UnsaltedMD5PasswordHasher",
 # ]
 
 

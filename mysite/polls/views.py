@@ -82,14 +82,12 @@ class IndexView(generic.ListView):
         return context
 
 
-# FLAW 2: Cryptographic Failures - Storing password in plaintext instead of hashing it
 def register(request):
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = get_user_model()(username=form.cleaned_data["username"])
-            # user.set_password(form.cleaned_data["password"])
-            user.password = form.cleaned_data["password"]
+            user.set_password(form.cleaned_data["password"])
             user.save()
             login(request, user)
             return redirect("polls:index")
@@ -137,9 +135,9 @@ def delete_question(request, question_id):
     question.delete()
     # FLAW 5: Security Logging and Monitoring Failures
     # security_logger.warning(
-    #    "Question deleted: username=%s question_id=%s",
-    #    request.user.get_username(),
-    #    question.pk,
+    #     "Question deleted: username=%s question_id=%s",
+    #     request.user.get_username(),
+    #     question.pk,
     # )
     return redirect("polls:index")
 
