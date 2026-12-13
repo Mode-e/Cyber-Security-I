@@ -49,7 +49,6 @@ class RegistrationForm(forms.Form):
         return password
 
 
-# FLAW 3: Injection (SQL Injection) - User input is interpolated directly into raw SQL
 class IndexView(generic.ListView):
     template_name = "polls/index.html"
     context_object_name = "latest_question_list"
@@ -60,21 +59,25 @@ class IndexView(generic.ListView):
         published in the future).
         """
         query = self.request.GET.get("q", "")
-        queryset = Question.objects.filter(pub_date__lte=timezone.now())
+        # FLAW 3: Raw SQL query
         if query:
-            queryset = queryset.filter(question_text__icontains=query)
-        return queryset.order_by("-pub_date")[:5]
+            sql = (
+                "SELECT * FROM polls_question "
+                f"WHERE pub_date <= '{timezone.now().isoformat()}' "
+                f"AND question_text LIKE '%{query}%' "
+                "ORDER BY pub_date DESC LIMIT 5"
+            )
+            return list(Question.objects.raw(sql))
+
+        return Question.objects.filter(pub_date__lte=timezone.now()).order_by(
+            "-pub_date"
+        )[:5]
+
+        # FIX for FLAW 3:
+        # queryset = Question.objects.filter(pub_date__lte=timezone.now())
         # if query:
-        #    sql = (
-        #        "SELECT * FROM polls_question "
-        #        f"WHERE pub_date <= '{timezone.now().isoformat()}' "
-        #        f"AND question_text LIKE '%{query}%' "
-        #        "ORDER BY pub_date DESC LIMIT 5"
-        #    )
-        #    return list(Question.objects.raw(sql))
-        # return Question.objects.filter(pub_date__lte=timezone.now()).order_by(
-        #    "-pub_date"
-        # )[:5]
+        #     queryset = queryset.filter(question_text__icontains=query)
+        # return queryset.order_by("-pub_date")[:5]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -123,7 +126,8 @@ def create_question(request):
 
 
 # FLAW 1: Broken Access Control (IDOR)
-# FIX: Import require_POST and uncomment the checks below:
+# FIX for FLAW 1:
+# from django.http import HttpResponseForbidden
 # from django.views.decorators.http import require_POST
 @login_required
 # @require_POST
@@ -134,6 +138,7 @@ def delete_question(request, question_id):
 
     question.delete()
     # FLAW 5: Security Logging and Monitoring Failures
+    # FIX for FLAW 5:
     # security_logger.warning(
     #     "Question deleted: username=%s question_id=%s",
     #     request.user.get_username(),
